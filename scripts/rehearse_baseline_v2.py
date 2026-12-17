@@ -16,11 +16,12 @@ BASELINE_VERSION = "PMR-DEMO-20261022-v2"
 RESOURCE_PREFIX = "pmr-demo-v2-"
 
 
-def preflight() -> dict:
+def preflight(*, require_image: bool = True) -> dict:
     return runtime.preflight(
         baseline_path=BASELINE,
         baseline_sha256=BASELINE_SHA256,
         expected_version=BASELINE_VERSION,
+        require_image=require_image,
     )
 
 
@@ -36,21 +37,29 @@ def rehearse(scenario: str) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--scenario",
         choices=["small-shop", "empty-ledger", "invalid-negative-amount"],
         default="small-shop",
     )
-    parser.add_argument(
+    mode.add_argument(
+        "--before-build",
+        action="store_true",
+        help="check the source, builder and image store before the image exists",
+    )
+    mode.add_argument(
         "--preflight-only",
         action="store_true",
         help="verify exact source and runtime identity without creating resources",
     )
     args = parser.parse_args()
-    if args.preflight_only:
-        baseline = preflight()
+    if args.preflight_only or args.before_build:
+        baseline = preflight(require_image=not args.before_build)
         result = {
             "preflight": "passed",
+            "image_checked": not args.before_build,
+            "buildkit_version": baseline["buildkit_version"],
             "baseline": baseline["version"],
             "baseline_image": baseline["image_manifest"],
             "resources_created": False,

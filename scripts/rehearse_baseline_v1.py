@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import secrets
 import subprocess
 import time
@@ -73,11 +74,25 @@ def verify_package_version(name: str, expected_version: str) -> None:
         )
 
 
+def verify_builder_environment(expected_buildkit: str) -> None:
+    status = json.loads(docker("info", "--format", "{{json .DriverStatus}}"))
+    snapshotter = ["driver-type", "io.containerd.snapshotter.v1"]
+    if not isinstance(status, list) or snapshotter not in status:
+        raise RuntimeError("the V2 baseline requires Docker's containerd image store")
+    builder = docker("buildx", "inspect", "default")
+    versions = re.findall(r"^BuildKit version:[ \t]+(\S+)[ \t]*$", builder, re.MULTILINE)
+    if versions != [expected_buildkit]:
+        raise RuntimeError(
+            f"default builder requires BuildKit {expected_buildkit}, found {versions}"
+        )
+
+
 def preflight(
     *,
     baseline_path: Path | None = None,
     baseline_sha256: str | None = None,
     expected_version: str | None = None,
+    require_image: bool = True,
 ) -> dict:
     baseline_path = baseline_path or BASELINE
     baseline_sha256 = baseline_sha256 or BASELINE_SHA256
@@ -153,11 +168,15 @@ def preflight(
         != "unix:///var/run/docker.sock"
     ):
         raise RuntimeError("default local Docker endpoint is required")
+    if "buildkit_version" in baseline:
+        verify_builder_environment(baseline["buildkit_version"])
     for name, digest in baseline["source_sha256"].items():
         path = ROOT / name
         if not path.is_relative_to(ROOT) or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise RuntimeError("demo baseline source identity changed")
-    verify_image(json.loads(docker("image", "inspect", baseline["image_manifest"]))[0], baseline)
+    if require_image:
+        image = json.loads(docker("image", "inspect", baseline["image_manifest"]))[0]
+        verify_image(image, baseline)
     return baseline
 
 
