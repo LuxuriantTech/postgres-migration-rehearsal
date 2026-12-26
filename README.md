@@ -4,6 +4,17 @@
 
 Rehearse a small invoice-schema change in disposable local PostgreSQL and inspect the migration, integrity checks and cleanup separately.
 
+## Check a migration on a local database
+
+On Linux with Python 3.12.14, uv and PostgreSQL 16 binaries in `/usr/lib/postgresql/16/bin`, run as a non-root user.
+
+```sh
+uv sync --frozen
+.venv/bin/pytest -q -rs tests/test_local_cutover.py tests/test_invoice_reconciliation.py
+```
+
+The exercise starts a temporary database on a private Unix socket. It compares 4,096 synthetic invoices by ID, catches a swap that preserves the total and checks recovery after a failure before commit. A skipped database test means the migration has not been exercised. The pinned Docker rehearsal below is separate.
+
 ## Run the six-invoice CLI baseline
 
 The [PMR-DEMO-20260908-v1 procedure](runtime-baselines/demo-20260908/README.md) uses the public fixture, migration engine and a separately pinned PostgreSQL image. It is a new local rehearsal, distinct from the historical Phase B and browser image. Requires Linux amd64, Python 3.12.14, uv and a local Docker Engine with BuildKit OCI export support. Windows users can run it inside WSL 2, provided the WSL distribution has the required Linux Docker executable and its `default` context reaches the local engine socket. See the linked procedure for the WSL preflight and complete commands.
@@ -48,7 +59,7 @@ npm run control-room:stop
 
 This is a clean public source snapshot of the local project, not a copy of its private Git history. Application source files and synthetic input files are unchanged from the verified local implementation. Private orchestration records, author paths, archived build-proof machinery and one-shot research runners are not distributed. Their canonical local versions and history remain preserved.
 
-The tests shipped here cover the public runtime. They are a defined subset of the larger local verification suite, not a claim that every historical control is reproduced by this package. `SOURCE_MANIFEST.json` hashes the original release-scope files; the newer CLI's source pins are in `runtime-baselines/demo-20260908/baseline.json`. `PUBLIC_RELEASE_SCOPE.json` lists the original three selected adapter tests and omitted verification categories. The separately added `tests/test_demo_baseline_v1.py` checks the new CLI's pin and refusal behavior; `pytest` runs all four distributed test files, but it does not perform a live Docker migration.
+`SOURCE_MANIFEST.json` records the original snapshot. `PUBLIC_RELEASE_SCOPE.json` lists the original adapter tests. The baseline tests check the CLI pins and refusal paths. The local cutover test runs on PostgreSQL 16. The suite does not perform a Docker migration.
 
 ```sh
 uv run --frozen pytest -q
