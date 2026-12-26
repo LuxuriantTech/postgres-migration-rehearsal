@@ -33,5 +33,28 @@
     "source_manifest": "preserved unchanged; this record documents the post-release lock amendment",
     "integrity_baseline": "runtime-baselines/demo-20260908 and its frozen source digests were not changed",
     "runtime_claim": "No product-runtime remediation is claimed."
+  },
+  "local_revision": {
+    "base_commit": "b1ebc2ef298f5fd0bb58ec7d0d75175d16409506",
+    "scope": "local",
+    "date": "2026-12-26",
+    "changed_files": [
+      {
+        "path": "README.md",
+        "sha256": "47945a3fd62dd6103f83f268ace7959cf62a174c2b0de601ac6d7d599c15f574"
+      },
+      {
+        "path": "src/migration_rehearsal/reconciliation.py",
+        "sha256": "3cd101bbc3b1c6ab446231ca1e469d461e80ee1a5150c09c2b45d060b4c397f3"
+      },
+      {
+        "path": "tests/test_invoice_reconciliation.py",
+        "sha256": "a9b224ec7bc43097f39f017313491c2d792f6470a988f42757868679e3723e23"
+      },
+      {
+        "path": "tests/test_local_cutover.py",
+        "sha256": "6f0dae07543c5d04a27ada5ece876d2bf7a0b98a6be9a517e58aae3b3a8b2688"
+      }
+    ]
   }
 }
